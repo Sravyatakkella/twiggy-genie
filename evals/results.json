@@ -1,0 +1,9 @@
+{
+  "totalCases": 25,
+  "passed": 20,
+  "passRate": "80.0%",
+  "constraintViolations": 0,
+  "avgToolCalls": 2.56,
+  "avgLatencyMs": 2735,
+  "estimatedCostUsd": 0
+}

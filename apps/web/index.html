@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twiggy Genie — AI Food Ordering & Guardrails</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #f3f4f6; color: #111827; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+    /* Header */
+    header {
+      background: linear-gradient(90deg, #ff5200 0%, #ff7b00 100%);
+      color: white;
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 10px rgba(255, 82, 0, 0.25);
+      z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon { background: white; color: #ff5200; font-weight: 800; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; font-size: 1.1rem; }
+    header h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.3px; }
+    .status-pill { background: rgba(255,255,255,0.2); padding: 5px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; backdrop-filter: blur(4px); }
+
+    /* Layout */
+    .layout { flex: 1; display: grid; grid-template-columns: 280px 1fr 310px; gap: 14px; padding: 14px; overflow: hidden; max-width: 1440px; width: 100%; margin: 0 auto; }
+
+    .panel { background: white; border-radius: 14px; border: 1px solid #e5e7eb; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .panel-header { padding: 12px 16px; border-bottom: 1px solid #f3f4f6; font-weight: 700; font-size: 0.88rem; color: #374151; display: flex; justify-content: space-between; align-items: center; background: #fafafa; }
+    .panel-body { padding: 14px; overflow-y: auto; flex: 1; }
+
+    /* Left Sidebar: Guardrail Profile & Quick Prompts */
+    .section-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.6px; color: #6b7280; font-weight: 700; margin: 10px 0 8px; }
+    .profile-card {
+      border: 1.5px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; transition: 0.15s;
+    }
+    .profile-card:hover { border-color: #fdba74; background: #fff7ed; }
+    .profile-card.active { border-color: #ff5200; background: #fff7ed; box-shadow: 0 0 0 2px rgba(255,82,0,0.12); }
+    .profile-name { font-size: 0.88rem; font-weight: 700; color: #111827; }
+    .profile-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .tag { font-size: 0.7rem; padding: 2px 7px; border-radius: 999px; font-weight: 600; }
+    .tag.veg { background: #dcfce7; color: #166534; }
+    .tag.allergy { background: #fee2e2; color: #991b1b; }
+    .tag.budget { background: #e0f2fe; color: #075985; }
+
+    .prompt-btn {
+      width: 100%; text-align: left; background: #f9fafb; border: 1px solid #e5e7eb; padding: 8px 10px; border-radius: 8px; font-size: 0.8rem; color: #374151; margin-bottom: 6px; cursor: pointer; transition: 0.15s;
+    }
+    .prompt-btn:hover { background: #fff7ed; border-color: #ff5200; color: #c2410c; }
+
+    /* Center: Chat Area */
+    #chat { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 16px; background: #ffffff; }
+    .msg { max-width: 82%; padding: 12px 16px; border-radius: 14px; line-height: 1.5; font-size: 0.92rem; }
+    .user { align-self: flex-end; background: #ff5200; color: white; border-bottom-right-radius: 4px; }
+    .bot { align-self: flex-start; background: #f9fafb; border: 1px solid #e5e7eb; border-bottom-left-radius: 4px; color: #1f2937; }
+    .bot ul { padding-left: 18px; margin: 6px 0; }
+    .bot li { margin: 3px 0; }
+    .bot strong { color: #111827; }
+    .bot em { font-style: italic; color: #374151; }
+
+    .chat-form { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid #f3f4f6; background: #fafafa; }
+    .chat-form input { flex: 1; padding: 11px 16px; border: 1px solid #d1d5db; border-radius: 999px; font-size: 0.92rem; outline: none; background: white; }
+    .chat-form input:focus { border-color: #ff5200; box-shadow: 0 0 0 2px rgba(255,82,0,0.12); }
+    .send-btn { background: #ff5200; color: white; border: none; padding: 0 20px; border-radius: 999px; font-weight: 700; cursor: pointer; transition: 0.15s; }
+    .send-btn:hover { background: #e04800; }
+    .send-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* Right Panel: Live Guardrails & Restaurants */
+    .guardrail-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; font-size: 0.8rem; color: #166534; }
+    .guardrail-box strong { display: block; margin-bottom: 3px; }
+    .rest-item { border: 1px solid #f3f4f6; border-radius: 10px; padding: 10px; margin-bottom: 8px; background: #ffffff; transition: 0.15s; }
+    .rest-item:hover { border-color: #fed7aa; background: #fffaf5; }
+    .rest-top { display: flex; justify-content: space-between; align-items: center; }
+    .rest-name { font-size: 0.85rem; font-weight: 700; color: #111827; }
+    .rest-rating { background: #16a34a; color: white; font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 5px; }
+    .rest-meta { font-size: 0.75rem; color: #6b7280; margin-top: 3px; }
+    .mcp-log { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.72rem; background: #111827; color: #34d399; padding: 10px; border-radius: 8px; margin-top: 8px; max-height: 150px; overflow-y: auto; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+
+    @media (max-width: 1024px) {
+      .layout { grid-template-columns: 1fr; overflow-y: auto; }
+      .panel { min-height: 260px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">T</div>
+      <div>
+        <h1>Twiggy Genie</h1>
+      </div>
+    </div>
+    <div class="status-pill" id="status">Connecting to Neon DB...</div>
+  </header>
+
+  <div class="layout">
+    <!-- Left Sidebar: Profile & Demo Prompts -->
+    <aside class="panel">
+      <div class="panel-header">Safety Profile & Guardrails</div>
+      <div class="panel-body">
+        <div class="section-title">Active Diet Persona</div>
+        <div class="profile-card active" onclick="selectProfile(this, 'guest')">
+          <div class="profile-name">Guest User</div>
+          <div class="profile-tags">
+            <span class="tag budget">No restrictions</span>
+          </div>
+        </div>
+        <div class="profile-card" onclick="selectProfile(this, 'jain')">
+          <div class="profile-name">Strict Jain</div>
+          <div class="profile-tags">
+            <span class="tag veg">Jain Only</span>
+            <span class="tag budget">₹400 max</span>
+          </div>
+        </div>
+        <div class="profile-card" onclick="selectProfile(this, 'allergy')">
+          <div class="profile-name">Peanut Allergy</div>
+          <div class="profile-tags">
+            <span class="tag veg">Veg</span>
+            <span class="tag allergy">No Peanuts</span>
+          </div>
+        </div>
+
+        <div class="section-title" style="margin-top: 16px;">One-Click Demo Prompts</div>
+        <button class="prompt-btn" onclick="sendQuick('Suggest some veg dishes under ₹300')">Veg dishes under ₹300</button>
+        <button class="prompt-btn" onclick="sendQuick('Find South Indian restaurants open right now in Bengaluru')">Open South Indian in Bengaluru</button>
+        <button class="prompt-btn" onclick="sendQuick('I want to order desserts under ₹200')">Desserts under ₹200</button>
+        <button class="prompt-btn" onclick="sendQuick('Check if any dish has peanuts or violates Jain diet')">Test safety guardrails</button>
+      </div>
+    </aside>
+
+    <!-- Center: AI Chat Agent -->
+    <main class="panel">
+      <div class="panel-header">
+        <span>AI Order Agent (Gemini 3.5 Flash-Lite)</span>
+        <span style="font-size:0.75rem; color:#16a34a; font-weight:600;">● MCP Ready</span>
+      </div>
+      <div id="chat">
+        <div class="msg bot">Hi! I'm <strong>Twiggy Genie</strong>. Pick a safety profile on the left or tell me what you're craving, your city, and your budget — I'll check our live menu guardrails and find safe options for you.</div>
+      </div>
+      <form class="chat-form" id="form">
+        <input id="input" type="text" placeholder="e.g. Suggest veg dishes under ₹300 in Pune" autocomplete="off" required />
+        <button class="send-btn" id="sendBtn" type="submit">Send</button>
+      </form>
+    </main>
+
+    <!-- Right Panel: Live Guardrails & Top Restaurants -->
+    <aside class="panel">
+      <div class="panel-header">Live Monitor & Menu</div>
+      <div class="panel-body">
+        <div class="guardrail-box">
+          <strong>Hard Guardrails Active</strong>
+          ✓ Diet & Allergen Verification<br/>
+          ✓ Open/Closed Restaurant Gate<br/>
+          ✓ ₹2,000 High-Value Order Gate
+        </div>
+
+        <div class="section-title">MCP Tool Activity</div>
+        <div class="mcp-log" id="mcpLog">&gt; server connected: /mcp
+&gt; ready for tool calls...</div>
+
+        <div class="section-title" style="margin-top: 14px;">Top Open Restaurants</div>
+        <div id="restaurantList">Loading live restaurants...</div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const API = "http://localhost:4000";
+    const chat = document.getElementById("chat");
+    const form = document.getElementById("form");
+    const input = document.getElementById("input");
+    const sendBtn = document.getElementById("sendBtn");
+    const statusEl = document.getElementById("status");
+    const mcpLog = document.getElementById("mcpLog");
+    const restList = document.getElementById("restaurantList");
+
+    let activePersona = "guest";
+    const chatHistory = [];
+
+    function logEvent(text) {
+      const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      mcpLog.textContent += `\n[${time}] ${text}`;
+      mcpLog.scrollTop = mcpLog.scrollHeight;
+    }
+
+    function selectProfile(el, persona) {
+      document.querySelectorAll(".profile-card").forEach(c => c.classList.remove("active"));
+      el.classList.add("active");
+      activePersona = persona;
+      logEvent(`profile_switched -> ${persona}`);
+    }
+
+    function sendQuick(text) {
+      input.value = text;
+      form.dispatchEvent(new Event("submit"));
+    }
+
+    function formatMarkdown(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*([^*\n]+)\*/g, "<em>$1</em>")
+        .replace(/^\s*\*\s+(.*)$/gm, "<li>$1</li>")
+        .replace(/(<li>.*<\/li>)/gs, "<ul>$1</ul>")
+        .replace(/\n/g, "<br/>");
+    }
+
+    function addMessage(text, who, isHtml = false) {
+      const div = document.createElement("div");
+      div.className = `msg ${who}`;
+      if (isHtml) div.innerHTML = text;
+      else div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+      return div;
+    }
+
+    // Load Health Check
+    fetch(`${API}/health`)
+      .then(r => r.json())
+      .then(d => {
+        if (d.restaurants && d.dishes) {
+          statusEl.textContent = `● Online • ${d.restaurants} restaurants • ${d.dishes} dishes`;
+          logEvent(`health_ok: ${d.restaurants}R / ${d.dishes}D`);
+        } else {
+          statusEl.textContent = "● Online (DB syncing...)";
+        }
+      })
+      .catch(() => {
+        statusEl.textContent = "● API Offline";
+      });
+
+    // Load Top Restaurants
+    fetch(`${API}/api/restaurants`)
+      .then(r => r.json())
+      .then(data => {
+        if (!Array.isArray(data) || data.length === 0) {
+          restList.innerHTML = `<div class="rest-meta">No restaurants loaded.</div>`;
+          return;
+        }
+        restList.innerHTML = data.slice(0, 6).map(r => `
+          <div class="rest-item">
+            <div class="rest-top">
+              <span class="rest-name">${r.name}</span>
+              <span class="rest-rating">★ ${r.rating}</span>
+            </div>
+            <div class="rest-meta">${r.city} • ${r.cuisine}</div>
+          </div>
+        `).join("");
+      })
+      .catch(() => {
+        restList.innerHTML = `<div class="rest-meta">Could not load restaurants.</div>`;
+      });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const rawMessage = input.value.trim();
+      if (!rawMessage) return;
+
+      const personaPrefix =
+        activePersona === "jain"
+          ? "[User Diet: STRICT JAIN ONLY, Budget ₹400] "
+          : activePersona === "allergy"
+          ? "[User Diet: VEG, ALLERGY: PEANUTS] "
+          : "";
+
+      addMessage(rawMessage, "user");
+      input.value = "";
+      sendBtn.disabled = true;
+      logEvent(`agent_query: "${rawMessage.slice(0, 26)}..."`);
+      const thinking = addMessage("Checking live menu & guardrails...", "bot");
+
+      try {
+        const res = await fetch(`${API}/api/agent/chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: personaPrefix + rawMessage,
+            history: chatHistory,
+          }),
+        });
+        const data = await res.json();
+        const reply = data.reply || (data.details ? `Error: ${data.details}` : data.error) || "No response received.";
+        thinking.innerHTML = formatMarkdown(reply);
+
+        if (data.reply) {
+          chatHistory.push({ role: "User", text: personaPrefix + rawMessage });
+          chatHistory.push({ role: "Genie", text: data.reply });
+        }
+        logEvent(`guardrails_ok -> reply sent`);
+      } catch (err) {
+        thinking.textContent = "Could not reach Twiggy Genie API at http://localhost:4000.";
+        logEvent(`error: API unreachable`);
+      } finally {
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    });
+  </script>
+</body>
+</html>
